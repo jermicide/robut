@@ -4,7 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from robut_swarm_service import api
-from robut_swarm_service.swarm import ResilientModelClient
+from robut_swarm_service.config import Settings
+from robut_swarm_service.swarm import ResilientModelClient, build_swarm
 
 
 class FakeClient:
@@ -61,3 +62,16 @@ def test_run_task_reports_role_models(monkeypatch: pytest.MonkeyPatch) -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["role_models"]["coder"] == "qwen2.5-coder"
+
+
+@pytest.mark.asyncio
+async def test_build_swarm_applies_turn_and_timeout_limits() -> None:
+    settings = Settings(swarm_max_turns=7, swarm_timeout_seconds=9.5)
+
+    team, clients = build_swarm(settings)
+    try:
+        assert team._max_turns == 7
+        assert team._termination_condition.__class__.__name__ == "OrTerminationCondition"
+    finally:
+        for client in clients:
+            await client.close()

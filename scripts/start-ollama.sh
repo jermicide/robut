@@ -56,4 +56,4 @@ if [[ ${#missing_models[@]} -gt 0 ]]; then
   printf 'Missing Ollama models: %s\n' "${missing_models[*]}" >&2
   echo "Run ./scripts/preload-models.sh before starting the API." >&2
   exit 1
-done
+fi

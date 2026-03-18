@@ -16,12 +16,14 @@ class Settings(BaseSettings):
     port: int = 8000
     ollama_base_url: str = "http://127.0.0.1:11434/v1"
     ollama_api_key: str = "ollama"
-    planner_model: str = "llama3.3:70b"
+    planner_model: str = "qwen2.5:14b"
     specialist_model: str = "deepseek-coder-v2"
     coder_model: str = "qwen2.5-coder"
     reviewer_model: str = "deepseek-coder-v2"
-    local_fallback_models: str = "qwen2.5-coder,deepseek-coder-v2,llama3.3:70b"
+    local_fallback_models: str = "qwen2.5-coder,deepseek-coder-v2,qwen2.5:14b"
     request_timeout_seconds: float = 120.0
+    swarm_timeout_seconds: float = 45.0
+    swarm_max_turns: int = 12
     model_temperature: float = 0.2
     model_max_tokens: int = 4096
 
