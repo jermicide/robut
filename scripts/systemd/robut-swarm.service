@@ -1,0 +1,21 @@
+[Unit]
+Description=Robut Swarm API (inside robut-autogen distrobox)
+After=robut-ollama.service
+Requires=robut-ollama.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/source/repos/robut
+ExecStartPre=/usr/bin/podman start robut-autogen
+ExecStart=/usr/bin/podman exec \
+    --workdir /home/jeremythelakey/source/repos/robut \
+    robut-autogen bash -lc "\
+        source .venv/bin/activate && \
+        set -a && source .env && set +a && \
+        exec python -m uvicorn robut_swarm_service.api:app --host 0.0.0.0 --port 8000"
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=60
+
+[Install]
+WantedBy=default.target

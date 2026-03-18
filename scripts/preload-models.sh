@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+OLLAMA_VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/radeon_icd.json}"
+OLLAMA_VULKAN_ENABLED="${OLLAMA_VULKAN:-1}"
+PLANNER_MODEL="${PLANNER_MODEL:-deepseek-r1}"
+SPECIALIST_MODEL="${SPECIALIST_MODEL:-llama3.3:70b}"
+CODER_MODEL="${CODER_MODEL:-qwen2.5-coder}"
+REVIEWER_MODEL="${REVIEWER_MODEL:-deepseek-coder-v2}"
+LOCAL_FALLBACK_MODELS="${LOCAL_FALLBACK_MODELS:-}"
+
+if ! command -v ollama >/dev/null 2>&1; then
+  echo "ollama is not installed in this container." >&2
+  exit 1
+fi
+
+if ! pgrep -f "ollama serve" >/dev/null 2>&1; then
+  nohup env VK_ICD_FILENAMES="$OLLAMA_VK_ICD_FILENAMES" OLLAMA_VULKAN="$OLLAMA_VULKAN_ENABLED" ollama serve > .ollama.log 2>&1 &
+fi
+
+for _ in {1..20}; do
+  if ollama list >/dev/null 2>&1; then
+    break
+  fi
+  sleep 1
+done
+
+declare -A seen_models=()
+
+pull_model() {
+  local model_name="$1"
+  if [[ -z "$model_name" ]]; then
+    return
+  fi
+  if [[ -n "${seen_models[$model_name]:-}" ]]; then
+    return
+  fi
+  seen_models[$model_name]=1
+  ollama pull "$model_name"
+}
+
+for candidate in "$PLANNER_MODEL" "$SPECIALIST_MODEL" "$CODER_MODEL" "$REVIEWER_MODEL"; do
+  pull_model "$candidate"
+done
+
+IFS=',' read -r -a FALLBACK_ARRAY <<< "$LOCAL_FALLBACK_MODELS"
+for model_name in "${FALLBACK_ARRAY[@]}"; do
+  pull_model "$(echo "$model_name" | xargs)"
+done
