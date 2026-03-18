@@ -9,7 +9,7 @@ WorkingDirectory=%h/source/repos/robut
 Environment=ROBUT_CONTAINER_NAME=robut-autogen
 ExecStartPre=/usr/bin/podman start ${ROBUT_CONTAINER_NAME}
 ExecStart=/usr/bin/podman exec \
-    --workdir /home/jeremythelakey/source/repos/robut \
+    --workdir ~/source/repos/robut \
     ${ROBUT_CONTAINER_NAME} bash -lc "\
         source .venv/bin/activate && \
         set -a && source .env && set +a && \

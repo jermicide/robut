@@ -23,7 +23,7 @@ Your purpose is to run and validate the local API workflow from VS Code, with em
 From VS Code terminal (Flatpak-safe):
 
 1. Start service
-`flatpak-spawn --host bash -lc 'distrobox enter robut-agent-framework -- bash -lc "cd /home/jeremythelakey/source/repos/robut && ./scripts/run-dev.sh"'`
+`flatpak-spawn --host bash -lc 'distrobox enter robut-agent-framework -- bash -lc "cd ~/source/repos/robut && ./scripts/run-dev.sh"'`
 
 2. Health check
 `curl -sS http://127.0.0.1:8000/healthz`

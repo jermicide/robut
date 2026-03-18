@@ -111,7 +111,7 @@ How to use it in VS Code Chat:
 1. Start the service from VS Code terminal (Flatpak-safe):
 
 ```bash
-flatpak-spawn --host bash -lc 'distrobox enter robut-agent-framework -- bash -lc "cd /home/jeremythelakey/source/repos/robut && ./scripts/run-dev.sh"'
+flatpak-spawn --host bash -lc 'distrobox enter robut-agent-framework -- bash -lc "cd ~/source/repos/robut && ./scripts/run-dev.sh"'
 ```
 
 2. Open Chat, choose **Agent Mode**, and select `Robut Agent Runtime`.
