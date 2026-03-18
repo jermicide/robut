@@ -5,48 +5,55 @@ from fastapi.testclient import TestClient
 
 from robut_swarm_service import api
 from robut_swarm_service.config import Settings
-from robut_swarm_service.swarm import ResilientModelClient, build_swarm
-
-
-class FakeClient:
-    def __init__(self, result: object | None = None, exc: Exception | None = None) -> None:
-        self._result = result
-        self._exc = exc
-
-    async def create(self, *args: object, **kwargs: object) -> object:
-        if self._exc is not None:
-            raise self._exc
-        return self._result
-
-    async def close(self) -> None:
-        return None
+from robut_swarm_service.swarm import RoleAgentRunner, build_agent_runtime
 
 
 @pytest.mark.asyncio
-async def test_resilient_model_client_falls_back_on_retryable_error() -> None:
-    client = ResilientModelClient(
-        clients=[FakeClient(exc=ConnectError("offline")), FakeClient(result={"ok": True})],
-        client_name="planner",
+async def test_role_agent_runner_falls_back_on_retryable_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    runner = RoleAgentRunner(
+        name="planner",
+        instructions="plan",
+        primary_model="primary",
+        settings=Settings(),
+        fallback_models=("fallback",),
     )
+    calls: list[str] = []
 
-    result = await client.create()
+    async def fake_run_with_model(self: RoleAgentRunner, model_name: str, prompt: str) -> str:
+        calls.append(model_name)
+        if model_name == "primary":
+            raise ConnectError("offline")
+        return "ok"
 
-    assert result == {"ok": True}
+    monkeypatch.setattr(RoleAgentRunner, "_run_with_model", fake_run_with_model)
+
+    result = await runner.run("test")
+
+    assert result == "ok"
+    assert calls == ["primary", "fallback"]
 
 
 @pytest.mark.asyncio
-async def test_resilient_model_client_does_not_mask_non_retryable_error() -> None:
-    client = ResilientModelClient(
-        clients=[FakeClient(exc=ValueError("bad request")), FakeClient(result={"ok": True})],
-        client_name="planner",
+async def test_role_agent_runner_does_not_mask_non_retryable_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    runner = RoleAgentRunner(
+        name="planner",
+        instructions="plan",
+        primary_model="primary",
+        settings=Settings(),
+        fallback_models=("fallback",),
     )
+
+    async def fake_run_with_model(self: RoleAgentRunner, model_name: str, prompt: str) -> str:
+        raise ValueError("bad request")
+
+    monkeypatch.setattr(RoleAgentRunner, "_run_with_model", fake_run_with_model)
 
     with pytest.raises(ValueError, match="bad request"):
-        await client.create()
+        await runner.run("test")
 
 
 def test_run_task_reports_role_models(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def fake_run_swarm_task(*args: object, **kwargs: object) -> dict[str, object]:
+    async def fake_run_agent_task(*args: object, **kwargs: object) -> dict[str, object]:
         return {
             "stop_reason": "TERMINATE",
             "message_count": 1,
@@ -54,10 +61,10 @@ def test_run_task_reports_role_models(monkeypatch: pytest.MonkeyPatch) -> None:
             "transcript": [{"type": "TextMessage", "source": "reviewer", "content": "done"}],
         }
 
-    monkeypatch.setattr(api, "run_swarm_task", fake_run_swarm_task)
+    monkeypatch.setattr(api, "run_agent_task", fake_run_agent_task)
     client = TestClient(api.app)
 
-    response = client.post("/api/swarm/run", json={"task": "test task"})
+    response = client.post("/api/agent/run", json={"task": "test task"})
 
     assert response.status_code == 200
     body = response.json()
@@ -66,12 +73,26 @@ def test_run_task_reports_role_models(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.asyncio
 async def test_build_swarm_applies_turn_and_timeout_limits() -> None:
-    settings = Settings(swarm_max_turns=7, swarm_timeout_seconds=9.5)
+    settings = Settings(runtime_max_turns=7, runtime_timeout_seconds=9.5)
 
-    team, clients = build_swarm(settings)
-    try:
-        assert team._max_turns == 7
-        assert team._termination_condition.__class__.__name__ == "OrTerminationCondition"
-    finally:
-        for client in clients:
-            await client.close()
+    runtime = build_agent_runtime(settings)
+
+    assert runtime.max_turns == 7
+    assert runtime.timeout_seconds == 9.5
+
+
+def test_legacy_swarm_route_is_still_accepted(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fake_run_agent_task(*args: object, **kwargs: object) -> dict[str, object]:
+        return {
+            "stop_reason": "pipeline_complete",
+            "message_count": 1,
+            "final_message": "done",
+            "transcript": [{"type": "TextMessage", "source": "planner", "content": "done"}],
+        }
+
+    monkeypatch.setattr(api, "run_agent_task", fake_run_agent_task)
+    client = TestClient(api.app)
+
+    response = client.post("/api/swarm/run", json={"task": "legacy task"})
+
+    assert response.status_code == 200

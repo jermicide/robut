@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,9 +9,10 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        populate_by_name=True,
     )
 
-    app_name: str = "Robut Swarm Service"
+    app_name: str = "Robut Agent Runtime"
     app_env: str = "development"
     host: str = "0.0.0.0"
     port: int = 8000
@@ -22,8 +24,8 @@ class Settings(BaseSettings):
     reviewer_model: str = "deepseek-coder-v2"
     local_fallback_models: str = "qwen2.5-coder,deepseek-coder-v2,qwen2.5:14b"
     request_timeout_seconds: float = 120.0
-    swarm_timeout_seconds: float = 45.0
-    swarm_max_turns: int = 12
+    runtime_timeout_seconds: float = Field(default=45.0, alias="SWARM_TIMEOUT_SECONDS")
+    runtime_max_turns: int = Field(default=12, alias="SWARM_MAX_TURNS")
     model_temperature: float = 0.2
     model_max_tokens: int = 4096
 

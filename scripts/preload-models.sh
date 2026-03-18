@@ -3,6 +3,7 @@ set -euo pipefail
 
 OLLAMA_VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/radeon_icd.json}"
 OLLAMA_VULKAN_ENABLED="${OLLAMA_VULKAN:-1}"
+OLLAMA_BIND_HOST="${OLLAMA_HOST:-0.0.0.0:11434}"
 PLANNER_MODEL="${PLANNER_MODEL:-deepseek-r1}"
 SPECIALIST_MODEL="${SPECIALIST_MODEL:-llama3.3:70b}"
 CODER_MODEL="${CODER_MODEL:-qwen2.5-coder}"
@@ -15,7 +16,7 @@ if ! command -v ollama >/dev/null 2>&1; then
 fi
 
 if ! pgrep -f "ollama serve" >/dev/null 2>&1; then
-  nohup env VK_ICD_FILENAMES="$OLLAMA_VK_ICD_FILENAMES" OLLAMA_VULKAN="$OLLAMA_VULKAN_ENABLED" ollama serve > .ollama.log 2>&1 &
+  nohup env VK_ICD_FILENAMES="$OLLAMA_VK_ICD_FILENAMES" OLLAMA_VULKAN="$OLLAMA_VULKAN_ENABLED" OLLAMA_HOST="$OLLAMA_BIND_HOST" ollama serve > .ollama.log 2>&1 &
 fi
 
 for _ in {1..20}; do

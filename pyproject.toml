@@ -3,14 +3,14 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "robut-swarm-service"
+name = "robut-agent-service"
 version = "0.1.0"
-description = "AutoGen Swarm service scaffold for local Ollama inside distrobox"
+description = "Robut Agent Framework runtime for local Ollama inside distrobox"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-  "autogen-agentchat>=0.7.5,<0.8",
-  "autogen-ext[openai]>=0.7.5,<0.8",
+  "agent-framework-core>=1.0.0rc4,<1.1",
+  "agent-framework-orchestrations>=1.0.0b260311,<1.1",
   "fastapi>=0.116,<0.117",
   "pydantic-settings>=2.10,<3",
   "uvicorn[standard]>=0.35,<0.36",
@@ -24,7 +24,7 @@ dev = [
 ]
 
 [project.scripts]
-robut-swarm-service = "robut_swarm_service.main:cli"
+robut-agent-service = "robut_swarm_service.main:cli"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/robut_swarm_service"]

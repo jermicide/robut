@@ -1,19 +1,23 @@
-# Robut Swarm Service
+# Robut Agent Runtime
 
-Minimal Microsoft AutoGen Swarm service scaffolded for local development on Bazzite through distrobox, with Ollama running inside an Ubuntu 24.04 container.
+Minimal Microsoft Agent Framework service scaffolded for local development on Bazzite through distrobox, with Ollama running inside an Ubuntu 24.04 container.
 
 ## What This Project Is
 
-This repository provides a small FastAPI backend that runs an AutoGen AgentChat Swarm against an Ollama-served local model. The default swarm has three roles:
+This repository provides a small FastAPI backend that runs a lightweight Agent Framework multi-agent pipeline against an Ollama-served local model. The default runtime has four roles:
 
-- `planner`: breaks work into steps and routes handoffs.
+- `planner`: chooses the worker and synthesizes the final answer.
 - `specialist`: produces the main task output.
+- `coder`: handles implementation-heavy or debugging-heavy requests.
 - `reviewer`: critiques the result and returns control for refinement or termination.
 
 The service exposes:
 
 - `GET /healthz` for health checks.
-- `POST /api/swarm/run` to execute a task through the swarm.
+- `POST /api/agent/run` to execute a task through the agent runtime.
+
+Compatibility note:
+The legacy `POST /api/swarm/run` route is still accepted, but new integrations should use `POST /api/agent/run`.
 
 ## Container-First Setup
 
@@ -33,7 +37,7 @@ That script will:
 After bootstrap, enter the container again when needed:
 
 ```bash
-distrobox enter robut-autogen
+distrobox enter robut-agent-framework
 ```
 
 Then start the local stack inside the container:
@@ -54,6 +58,7 @@ Environment defaults live in `.env.example`.
 Important settings:
 
 - `OLLAMA_BASE_URL=http://127.0.0.1:11434/v1`
+- `OLLAMA_HOST=0.0.0.0:11434`
 - `PLANNER_MODEL=deepseek-r1`
 - `SPECIALIST_MODEL=llama3.3:70b`
 - `CODER_MODEL=qwen2.5-coder`
@@ -61,7 +66,9 @@ Important settings:
 - `LOCAL_FALLBACK_MODELS=qwen2.5-coder,deepseek-r1,deepseek-coder-v2,llama3.3:70b`
 - `OLLAMA_API_KEY=ollama`
 
-The swarm uses role-specific local models, and each role can fall back across `LOCAL_FALLBACK_MODELS` for transient transport failures. Runtime startup no longer downloads models; if a required model is missing, startup fails fast and tells you to run `./scripts/preload-models.sh`.
+The runtime uses role-specific local models, and each role can fall back across `LOCAL_FALLBACK_MODELS` for transient transport failures. Runtime startup no longer downloads models; if a required model is missing, startup fails fast and tells you to run `./scripts/preload-models.sh`.
+
+The application still connects to Ollama via `127.0.0.1` from inside the container, but Ollama itself is started on `0.0.0.0:11434` so other machines on your LAN can reach it if the host firewall allows that port.
 
 ## API Usage
 
@@ -76,10 +83,10 @@ The response reports the configured `role_models`, `fallback_models`, and `backe
 Run a task:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/api/swarm/run \
+curl -X POST http://127.0.0.1:8000/api/agent/run \
   -H 'Content-Type: application/json' \
   -d '{
-    "task": "Draft a deployment plan for a local AutoGen service that uses Ollama inside distrobox."
+    "task": "Draft a deployment plan for a local Agent Framework service that uses Ollama inside distrobox."
   }'
 ```
 
@@ -96,18 +103,19 @@ pytest
 
 This repo includes a user-invocable custom chat agent at:
 
-- `.github/agents/robut-swarm-runtime.agent.md`
+- `.github/agents/robut-agent-runtime.agent.md`
+- `.github/agents/agent-framework-setup.agent.md`
 
 How to use it in VS Code Chat:
 
 1. Start the service from VS Code terminal (Flatpak-safe):
 
 ```bash
-flatpak-spawn --host bash -lc 'distrobox enter robut-autogen -- bash -lc "cd /home/jeremythelakey/source/repos/robut && ./scripts/run-dev.sh"'
+flatpak-spawn --host bash -lc 'distrobox enter robut-agent-framework -- bash -lc "cd /home/jeremythelakey/source/repos/robut && ./scripts/run-dev.sh"'
 ```
 
-2. Open Chat, choose **Agent Mode**, and select `Robut Swarm Runtime`.
-3. Prompt it with tasks like "run health check" or "send a test task to /api/swarm/run".
+2. Open Chat, choose **Agent Mode**, and select `Robut Agent Runtime`.
+3. Prompt it with tasks like "run health check" or "send a test task to /api/agent/run".
 
 Quick validation command:
 
@@ -118,5 +126,5 @@ curl -sS http://127.0.0.1:8000/healthz
 ## Notes
 
 - This is a service scaffold, not a finished domain workflow.
-- The swarm is intentionally minimal so you can replace prompts, tools, and API routes without undoing heavy framework code.
+- The runtime is intentionally minimal so you can replace prompts, tools, and API routes without undoing heavy framework code.
 - Ollama is expected to run inside the same distrobox container as the app.

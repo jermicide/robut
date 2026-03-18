@@ -1,16 +1,18 @@
 [Unit]
-Description=Ollama LLM Server (inside robut-autogen distrobox)
+Description=Ollama LLM Server (inside robut-agent-framework distrobox)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStartPre=/usr/bin/podman start robut-autogen
+Environment=ROBUT_CONTAINER_NAME=robut-autogen
+ExecStartPre=/usr/bin/podman start ${ROBUT_CONTAINER_NAME}
 ExecStart=/usr/bin/podman exec \
     --env VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/radeon_icd.json \
     --env OLLAMA_VULKAN=1 \
-    robut-autogen /usr/local/bin/ollama serve
-ExecStop=/usr/bin/podman exec robut-autogen pkill -f "ollama serve"
+    --env OLLAMA_HOST=0.0.0.0:11434 \
+    ${ROBUT_CONTAINER_NAME} /usr/local/bin/ollama serve
+ExecStop=/usr/bin/podman exec ${ROBUT_CONTAINER_NAME} pkill -f "ollama serve"
 Restart=on-failure
 RestartSec=5
 TimeoutStartSec=30

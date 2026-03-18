@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-CONTAINER_NAME="${CONTAINER_NAME:-robut-autogen}"
+CONTAINER_NAME="${CONTAINER_NAME:-robut-agent-framework}"
 DISTROBOX_IMAGE="${DISTROBOX_IMAGE:-docker.io/library/ubuntu:24.04}"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
