@@ -59,14 +59,14 @@ Important settings:
 
 - `OLLAMA_BASE_URL=http://127.0.0.1:11434/v1`
 - `OLLAMA_HOST=0.0.0.0:11434`
-- `PLANNER_MODEL=deepseek-r1`
-- `SPECIALIST_MODEL=llama3.3:70b`
+- `PLANNER_MODEL=qwen2.5:14b`
+- `SPECIALIST_MODEL=deepseek-coder-v2`
 - `CODER_MODEL=qwen2.5-coder`
 - `REVIEWER_MODEL=deepseek-coder-v2`
-- `LOCAL_FALLBACK_MODELS=qwen2.5-coder,deepseek-r1,deepseek-coder-v2,llama3.3:70b`
+- `LOCAL_FALLBACK_MODELS=`
 - `OLLAMA_API_KEY=ollama`
 
-The runtime uses role-specific local models, and each role can fall back across `LOCAL_FALLBACK_MODELS` for transient transport failures. Runtime startup no longer downloads models; if a required model is missing, startup fails fast and tells you to run `./scripts/preload-models.sh`.
+The runtime defaults to a curated role-specific Ollama model set and does not enable fallback models by default. If you want fallback behavior for local experimentation, set `LOCAL_FALLBACK_MODELS` explicitly in `.env`. Runtime startup no longer downloads models; if a required model is missing, startup fails fast and tells you to run `./scripts/preload-models.sh`.
 
 The application still connects to Ollama via `127.0.0.1` from inside the container, but Ollama itself is started on `0.0.0.0:11434` so other machines on your LAN can reach it if the host firewall allows that port.
 

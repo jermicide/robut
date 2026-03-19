@@ -22,9 +22,9 @@ class Settings(BaseSettings):
     specialist_model: str = "deepseek-coder-v2"
     coder_model: str = "qwen2.5-coder"
     reviewer_model: str = "deepseek-coder-v2"
-    local_fallback_models: str = "qwen2.5-coder,deepseek-coder-v2,qwen2.5:14b"
+    local_fallback_models: str = ""
     request_timeout_seconds: float = 120.0
-    runtime_timeout_seconds: float = Field(default=45.0, alias="SWARM_TIMEOUT_SECONDS")
+    runtime_timeout_seconds: float = Field(default=120.0, alias="SWARM_TIMEOUT_SECONDS")
     runtime_max_turns: int = Field(default=12, alias="SWARM_MAX_TURNS")
     model_temperature: float = 0.2
     model_max_tokens: int = 4096
